@@ -8,4 +8,4 @@ For initial feature validation use the exact commands in [docs/testing.md](docs/
 
 All test state, disposable HOME/XDG/Pi/session/store/browser/project directories, evidence and failures belong under ignored `.artifacts-checks/`. Use dynamic loopback ports. Never load live user configuration. Preserve failure evidence and exact rerun instructions. Stop only owned child processes and remove only owned transient test state after success. Review initial screenshots for clipped controls and unreadable content; no screenshot baseline exists.
 
-Development checks share the orchestrator build lock: `flock /home/sinkerine/dev/pi-artifacts/.git/worktrees/feat-artifacts/e2e-feature-build.lock <command>`. Acquire it once, without nesting. Do not stage or commit unless separately instructed.
+Development checks share the orchestrator build lock: `flock /home/sinkerine/dev/pi-artifacts/.git/worktrees/feat-artifacts/e2e-feature-build.lock <command>`. Acquire it once, without nesting.
