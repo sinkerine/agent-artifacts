@@ -88,9 +88,19 @@ export default function artifacts(pi: ExtensionAPI) {
   pi.on("session_tree", async (_e, ctx) => {
     branchReferences(ctx.sessionManager.getBranch());
   });
-  pi.on("before_agent_start", async (_event, ctx) => ({
-    message: { customType: "pi-artifacts.guidance", content: await guidance(ctx), display: false },
-  }));
+  pi.on("before_agent_start", async (_event, ctx) => {
+    const content = await guidance(ctx);
+    const present = ctx.sessionManager
+      .buildSessionProjection()
+      .messages.some(
+        (message) =>
+          message.role === "custom" &&
+          message.customType === "pi-artifacts.guidance" &&
+          message.content === content,
+      );
+    if (present) return;
+    return { message: { customType: "pi-artifacts.guidance", content, display: false } };
+  });
   pi.registerTool({
     name: "artifact_publish",
     label: "Publish artifact",
