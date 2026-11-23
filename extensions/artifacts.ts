@@ -80,7 +80,7 @@ async function metadata(
 export default function artifacts(pi: ExtensionAPI) {
   const guidance = async (ctx: ExtensionContext) => {
     const config = await loadConfig();
-    return `Artifacts: write explicit HTML/CSS/JS, React/TSX default-exported components, or Markdown files under ${join(config.workDir, ctx.sessionManager.getSessionId(), "<artifact-name>")}. Publish with artifact_publish and an explicit file list including every local import/asset. React imports: react, react-dom, lucide-react, recharts and public subpaths; Tailwind utilities are bundled. Published snapshots are immutable. No sandbox: previews run trusted code. No daemon is started by this extension. In-memory sessions cannot resume.`;
+    return `Artifacts: write explicit HTML/CSS/JS, React/TSX default-exported components, or Markdown files under ${join(config.workDir, ctx.sessionManager.getSessionId(), "<artifact-name>")}. Publish with artifact_publish and an explicit file list including every local import/asset. Any generated standalone HTML (including Archify diagrams, explainers, and code-analysis workbenches) must be placed under this session work directory and published with artifact_publish (kind: "html"). React imports: react, react-dom, lucide-react, recharts and public subpaths; Tailwind utilities are bundled. Published snapshots are immutable. No sandbox: previews run trusted code. No daemon is started by this extension. In-memory sessions cannot resume.`;
   };
   pi.on("session_start", async (_e, ctx) => {
     branchReferences(ctx.sessionManager.getBranch());

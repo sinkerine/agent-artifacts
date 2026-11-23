@@ -22,7 +22,7 @@ export interface Config {
 export const defaultLimits: Limits = {
   maxFiles: 100,
   maxTotalBytes: 10485760,
-  maxFileBytes: 2097152,
+  maxFileBytes: 5242880,
   buildTimeoutMs: 30000,
 };
 export function configPath(explicit?: string, env = process.env) {

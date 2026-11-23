@@ -13,7 +13,7 @@ in {
     dataDir = mkOption { type = types.str; default = "${config.xdg.dataHome}/pi-artifacts"; };
     workDir = mkOption { type = types.str; default = "${config.xdg.stateHome}/pi-artifacts/work"; };
     tokenFile = mkOption { type = types.str; default = "${cfg.dataDir}/publish-token"; };
-    limits = mkOption { type = types.attrsOf types.ints.positive; default = { maxFiles = 100; maxTotalBytes = 10485760; maxFileBytes = 2097152; buildTimeoutMs = 30000; }; };
+    limits = mkOption { type = types.attrsOf types.ints.positive; default = { maxFiles = 100; maxTotalBytes = 10485760; maxFileBytes = 5242880; buildTimeoutMs = 30000; }; };
     enablePiExtension = mkEnableOption "link only the Pi artifacts extension";
   };
   config = lib.mkIf cfg.enable {
