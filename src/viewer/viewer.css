@@ -26,6 +26,11 @@ body {
   background: var(--bg);
   color: var(--fg);
 }
+#app {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
 a {
   color: var(--accent);
 }
@@ -70,6 +75,10 @@ h1 {
   display: none;
 }
 main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   padding: 16px;
 }
 .gallery {
@@ -84,10 +93,10 @@ main {
   background: var(--panel);
 }
 iframe {
+  flex: 1;
   border: 1px solid var(--line);
   background: white;
   width: 100%;
-  height: calc(100vh - 190px);
   min-height: 400px;
 }
 pre {
@@ -133,9 +142,6 @@ label {
     max-width: 100%;
     flex-direction: row;
     flex-wrap: wrap;
-  }
-  iframe {
-    height: 65vh;
   }
   main {
     padding: 8px;
