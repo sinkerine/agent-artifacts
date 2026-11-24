@@ -8,6 +8,7 @@ import type { Config } from "../shared/config";
 import {
   type ArtifactRevision,
   fail,
+  fileUrl,
   Id,
   mediaType,
   PublishBody,
@@ -143,8 +144,11 @@ export class Store {
   }
   private metadata(m: Manifest): ArtifactRevision {
     const a = m.artifact;
-    const url = `${this.config.publicUrl}a/${a.id}`;
-    return { ...a, previewUrl: url, revisionUrl: `${url}?revision=${a.revision}` };
+    return {
+      ...a,
+      previewUrl: `${this.config.publicUrl}preview/${a.id}/latest`,
+      revisionUrl: fileUrl(this.config.publicUrl, a.id, a.revision, a.entrypoint, true),
+    };
   }
   list() {
     return [...this.catalog.values()].map((a) => this.metadata(a[a.length - 1]));
@@ -233,7 +237,6 @@ export class Store {
         await write(join(stage, "preview", path), bytes);
       }
       const revision = history.length ? history[history.length - 1].artifact.revision + 1 : 1;
-      const url = `${this.config.publicUrl}a/${id}`;
       const artifact: ArtifactRevision = {
         schemaVersion: 1,
         id,
@@ -249,8 +252,8 @@ export class Store {
           sha256: digest(data),
           mediaType: mediaType(path),
         })),
-        previewUrl: url,
-        revisionUrl: `${url}?revision=${revision}`,
+        previewUrl: `${this.config.publicUrl}preview/${id}/latest`,
+        revisionUrl: fileUrl(this.config.publicUrl, id, revision, input.entrypoint, true),
       };
       const manifest: Manifest = {
         artifact,

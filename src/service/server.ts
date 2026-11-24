@@ -98,6 +98,19 @@ export async function startService(options: ServiceOptions = {}) {
         return;
       }
       if (path === "/api/artifacts") return json(res, 200, { artifacts: store.list() });
+      const latestPreviewMatch = path.match(/^\/preview\/([^/]+)\/latest\/?$/);
+      if (latestPreviewMatch) {
+        const [, id] = latestPreviewMatch;
+        if (!Value.Check(Id, id)) fail(400, "REFERENCE", "Invalid artifact id or revision.");
+        const latest = store.revisions(id).at(-1)!;
+        const encoded = latest.entrypoint.split("/").map(encodeURIComponent).join("/");
+        res.writeHead(302, {
+          Location: `${prefix}/preview/${id}/${latest.revision}/${encoded}`,
+          "Cache-Control": "no-store",
+        });
+        res.end();
+        return;
+      }
       const artifactMatch = path.match(
         /^\/api\/artifacts\/([^/]+)(?:\/revisions\/([^/]+)(?:\/source\/(.+))?)?$/,
       );

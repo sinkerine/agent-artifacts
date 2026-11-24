@@ -290,6 +290,7 @@ describe("I9 prefixed public authority and authentication", () => {
     });
     const proxy = createServer(async (req, res) => {
       const upstream = await fetch(`${f.service.address.replace(/artifacts\/$/, "")}${req.url!.slice(1)}`, {
+        redirect: "manual",
         signal: AbortSignal.timeout(1000),
       });
       const headers = Object.fromEntries(upstream.headers);
@@ -309,7 +310,12 @@ describe("I9 prefixed public authority and authentication", () => {
     const artifact = await (
       await f.publish(publication({ "index.html": "<h1>x</h1>", "asset.txt": "asset" }))
     ).json();
-    expect(artifact.previewUrl).toBe(`http://public.example/artifacts/a/${artifact.id}`);
+    expect(artifact.previewUrl).toBe(`http://public.example/artifacts/preview/${artifact.id}/latest`);
+    expect(artifact.revisionUrl).toBe(`http://public.example/artifacts/preview/${artifact.id}/1/index.html`);
+    const latestRedirect = await fetch(`${origin}preview/${artifact.id}/latest`, { redirect: "manual" });
+    expect(latestRedirect.status).toBe(302);
+    expect(latestRedirect.headers.get("location")).toBe(`/artifacts/preview/${artifact.id}/1/index.html`);
+    expect(latestRedirect.headers.get("cache-control")).toBe("no-store");
     for (const path of [
       "",
       `a/${artifact.id}`,
@@ -319,6 +325,7 @@ describe("I9 prefixed public authority and authentication", () => {
       `api/artifacts/${artifact.id}`,
       `api/artifacts/${artifact.id}/revisions/1`,
       `api/artifacts/${artifact.id}/revisions/1/source/asset.txt`,
+      `preview/${artifact.id}/latest`,
       `preview/${artifact.id}/1/index.html`,
       "api/events",
     ]) {

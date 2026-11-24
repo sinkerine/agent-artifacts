@@ -99,7 +99,7 @@ describe("I1 actual Pi SDK extension registration", () => {
       };
       expect(listed.artifacts[0]).toMatchObject({ id: artifact.id, revision: 1 });
       await f.extension.commands.get("artifacts")!.handler(artifact.id, ctx as any);
-      expect(messages.at(-1).m.content).toContain(`a/${artifact.id}?revision=1`);
+      expect(messages.at(-1).m.content).toContain(`preview/${artifact.id}/1/${mode}.html`);
     }
     expect(branchReferences(f.session.getBranch())).toHaveLength(4);
   });

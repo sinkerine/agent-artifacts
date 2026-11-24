@@ -105,7 +105,7 @@ export default function artifacts(pi: ExtensionAPI) {
     name: "artifact_publish",
     label: "Publish artifact",
     description:
-      "Capture explicitly named files and publish an immutable HTML, React or Markdown revision. Returns Latest and pinned viewer links.",
+      "Capture explicitly named files and publish an immutable HTML, React or Markdown revision. Returns Latest and pinned direct preview links.",
     parameters: Publish,
     outputSchema: Revision,
     executionMode: "sequential",

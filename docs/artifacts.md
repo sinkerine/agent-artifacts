@@ -14,7 +14,7 @@ Shared TypeBox schemas and TypeScript types live in `src/shared/contracts.ts`. U
 
 Successful results include readable JSON text with clickable viewer URLs, `details`, `structuredContent` and a matching outputSchema. Failures throw, producing failed Pi tool results. There is no terminal confirmation flow.
 
-An ArtifactRevision is `{schemaVersion:1,id,revision,title,kind,parentRevision,createdAt,entrypoint,files,previewUrl,revisionUrl}`. Parent is a positive integer or null, createdAt is ISO 8601, files is SourceFileInfo[], previewUrl follows global Latest and revisionUrl pins `?revision=n`.
+An ArtifactRevision is `{schemaVersion:1,id,revision,title,kind,parentRevision,createdAt,entrypoint,files,previewUrl,revisionUrl}`. Parent is a positive integer or null, createdAt is ISO 8601, files is SourceFileInfo[], previewUrl points to `/preview/:id/latest` (redirecting to global Latest's full-page preview) and revisionUrl points directly to `/preview/:id/:n/<entrypoint>`.
 
 ## Working files and snapshots
 
@@ -46,6 +46,7 @@ All routes below are relative to the public URL prefix (also required on service
 | GET /api/artifacts/:id | `{revisions}` in ascending order |
 | GET /api/artifacts/:id/revisions/:n | ArtifactRevision |
 | GET /api/artifacts/:id/revisions/:n/source/*path | Original bytes with media type; `?download=1` forces attachment; binary downloads explicitly |
+| GET /preview/:id/latest | Redirects (`302`, `no-store`) to global Latest's full-page preview entrypoint |
 | GET /preview/:id/:n/*path | Immutable self-contained preview document/asset |
 | GET /api/events | SSE `ready`, `published` `{id,revision}`, heartbeats; reconcile catalog after connect |
 | GET / and /a/:id | Gallery/viewer shell; `?revision=n` pins |
