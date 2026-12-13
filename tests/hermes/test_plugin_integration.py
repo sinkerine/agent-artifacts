@@ -31,8 +31,8 @@ class FakeCtx:
         self.commands: dict = {}
         self.skills: dict = {}
 
-    def get_config(self) -> dict:
-        return self._cfg
+    def get_config(self, key: str, default: object = None) -> object:
+        return self._cfg.get(key, default)
 
     def register_tool(self, *, name, toolset, schema, handler, description="") -> None:
         self.tools[name] = handler

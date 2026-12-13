@@ -29,27 +29,21 @@ def register(ctx: Any) -> ArtifactPluginHandlers:
         toolset="agent-artifacts",
         schema=PUBLISH_SCHEMA,
         handler=handlers.artifact_publish,
-        description=(
-            "Capture explicitly named files and publish an immutable HTML, React or Markdown revision. "
-            "Returns Latest and pinned direct preview links."
-        ),
+        description=PUBLISH_SCHEMA["description"],
     )
     ctx.register_tool(
         name="artifact_list",
         toolset="agent-artifacts",
         schema=LIST_SCHEMA,
         handler=handlers.artifact_list,
-        description="List exact artifact revisions referenced in the active session, newest reference first.",
+        description=LIST_SCHEMA["description"],
     )
     ctx.register_tool(
         name="artifact_get",
         toolset="agent-artifacts",
         schema=GET_SCHEMA,
         handler=handlers.artifact_get,
-        description=(
-            "Read original sources of a session-referenced artifact; optionally restore bytes into a "
-            "destination that does not exist."
-        ),
+        description=GET_SCHEMA["description"],
     )
     ctx.register_hook("pre_llm_call", handlers.pre_llm_call)
     ctx.register_command(

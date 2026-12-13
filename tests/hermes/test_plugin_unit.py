@@ -52,8 +52,8 @@ class FakeCtx:
         self.commands: dict = {}
         self.skills: dict = {}
 
-    def get_config(self) -> dict:
-        return self._cfg
+    def get_config(self, key: str, default: object = None) -> object:
+        return self._cfg.get(key, default)
 
     def register_tool(self, *, name, toolset, schema, handler, description="") -> None:
         self.tools[name] = {
@@ -98,22 +98,58 @@ class TestU11HermesPluginUnit(unittest.TestCase):
         self.assertEqual(manifest["manifest_version"], 2)
         self.assertEqual(manifest["api_version"], 1)
         self.assertEqual(manifest["name"], "agent-artifacts")
-        self.assertEqual(manifest["provides_toolset"], "agent-artifacts")
+        self.assertNotIn("provides_toolset", manifest)
+        self.assertNotIn("settings", manifest)
         self.assertEqual(manifest["provides_tools"], ["artifact_publish", "artifact_list", "artifact_get"])
         self.assertEqual(manifest["provides_hooks"], ["pre_llm_call"])
         self.assertIsInstance(manifest["config_schema"], dict)
+        self.assertEqual(manifest["config_schema"]["config_path"]["type"], "str")
+        self.assertNotIn("type", manifest["config_schema"])
+        self.assertNotIn("additionalProperties", manifest["config_schema"])
         self.assertEqual(manifest["python_dependencies"], [])
 
         ctx = FakeCtx()
         register(ctx)
         self.assertEqual(set(ctx.tools.keys()), {"artifact_publish", "artifact_list", "artifact_get"})
-        for tool in ctx.tools.values():
+        for tool_name, tool in ctx.tools.items():
             self.assertEqual(tool["toolset"], "agent-artifacts")
-            self.assertIn("properties", tool["schema"])
+            self.assertEqual(tool["schema"]["name"], tool_name)
+            self.assertTrue(tool["schema"]["description"])
+            self.assertIn("properties", tool["schema"]["parameters"])
         self.assertIn("pre_llm_call", ctx.hooks)
         self.assertIn("artifacts", ctx.commands)
         self.assertIn("agent-artifacts", ctx.skills)
         self.assertTrue(Path(ctx.skills["agent-artifacts"]).is_file())
+
+    def test_ctx_config_supports_hermes_key_signature_and_zero_arg_fallback(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg_path = Path(tmp) / "config.json"
+            cfg_path.write_text(json.dumps({"dataDir": tmp, "workDir": tmp}), encoding="utf-8")
+            store = RefStore(db_path=Path(tmp) / "refs.sqlite3")
+
+            # Real Hermes PluginContext.get_config(key, default=None) signature
+            hermes_ctx = FakeCtx(session_id="s-key", cfg={"config_path": str(cfg_path)})
+            handlers = ArtifactPluginHandlers(hermes_ctx, ref_store=store)
+            listed = json.loads(handlers.artifact_list({}, ctx=hermes_ctx))
+            self.assertEqual(listed, {"artifacts": []})
+
+            # Unset config_path returns default config without TypeError / INVALID_INPUT
+            empty_ctx = FakeCtx(session_id="s-empty", cfg={})
+            empty_handlers = ArtifactPluginHandlers(empty_ctx, ref_store=store)
+            with mock.patch.dict(os.environ, {"AGENT_ARTIFACTS_CONFIG": str(cfg_path)}, clear=False):
+                listed_empty = json.loads(empty_handlers.artifact_list({}, ctx=empty_ctx))
+            self.assertEqual(listed_empty, {"artifacts": []})
+
+            # Legacy 0-arg stub fallback
+            class ZeroArgCtx:
+                session_id = "s-zero"
+
+                def get_config(self) -> dict:
+                    return {"config_path": str(cfg_path)}
+
+            zero_handlers = ArtifactPluginHandlers(ZeroArgCtx(), ref_store=store)
+            listed_zero = json.loads(zero_handlers.artifact_list({}))
+            self.assertEqual(listed_zero, {"artifacts": []})
 
     def test_config_parity_and_precedence(self) -> None:
         self.assertEqual(DEFAULT_LIMITS["maxFileBytes"], 5242880)

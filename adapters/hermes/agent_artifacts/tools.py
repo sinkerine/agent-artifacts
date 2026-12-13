@@ -89,10 +89,15 @@ def _ctx_config(ctx: Any) -> Mapping[str, Any] | None:
     if ctx is None:
         return None
     getter = getattr(ctx, "get_config", None)
-    if callable(getter):
+    if not callable(getter):
+        return None
+    try:
+        config_path = getter("config_path", None)
+    except TypeError:
         cfg = getter()
-        if isinstance(cfg, Mapping):
-            return cfg
+        return cfg if isinstance(cfg, Mapping) else None
+    if isinstance(config_path, str) and config_path.strip():
+        return {"config_path": config_path}
     return None
 
 

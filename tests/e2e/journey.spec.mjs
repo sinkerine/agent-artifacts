@@ -510,10 +510,11 @@ manifest = yaml.safe_load((plugin_dir / "plugin.yaml").read_text())
 assert manifest["manifest_version"] == 2
 assert manifest["api_version"] == 1
 assert manifest["name"] == "agent-artifacts"
-assert manifest["provides_toolset"] == "agent-artifacts"
+assert "provides_toolset" not in manifest and "settings" not in manifest
 assert manifest["provides_tools"] == ["artifact_publish", "artifact_list", "artifact_get"]
 assert manifest["provides_hooks"] == ["pre_llm_call"]
 assert isinstance(manifest["config_schema"], dict)
+assert manifest["config_schema"]["config_path"]["type"] == "str"
 assert manifest["python_dependencies"] == []
 
 sys.path.insert(0, str(plugin_dir.parent))
@@ -529,8 +530,8 @@ class FakeCtx:
         self.hooks = {}
         self.commands = {}
         self.skills = {}
-    def get_config(self):
-        return {}
+    def get_config(self, key, default=None):
+        return default
     def register_tool(self, *, name, toolset, schema, handler, description=""):
         self.tools[name] = {"toolset": toolset, "schema": schema, "handler": handler, "description": description}
     def register_hook(self, name, handler):
