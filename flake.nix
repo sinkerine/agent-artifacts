@@ -55,6 +55,9 @@
         disabled = (evaluate {} {}).config;
         enabled = (evaluate { enable = true; enablePiExtension = true; enablePiSkill = true; enableHermesPlugin = true; package = alternatePackage; port = 9876; publicUrl = "https://example.test/artifacts"; serviceUrl = "http://127.0.0.1:9876/artifacts"; bindAddress = "::1"; dataDir = "/tmp/data"; workDir = "/tmp/work"; limits = overriddenLimits; } { xdg.configHome = "/home/fixture/custom-config"; }).config;
         noExtension = (evaluate { enable = true; } {}).config;
+        client = (evaluate { enable = true; mode = "client"; enablePiExtension = true; publicUrl = "https://server.test"; serviceUrl = "https://server.test"; } {}).config;
+        clientConfig = builtins.fromJSON client.xdg.configFile."agent-artifacts/config.json".text;
+        clientMissingUrl = evaluate { enable = true; mode = "client"; } {};
         generated = builtins.fromJSON enabled.xdg.configFile."agent-artifacts/config.json".text;
         defaults = builtins.fromJSON noExtension.xdg.configFile."agent-artifacts/config.json".text;
         expectedConfigPath = "/home/fixture/custom-config/agent-artifacts/config.json";
@@ -74,6 +77,12 @@
          assert noExtension.systemd.user.services.agent-artifacts.Service.ExecStart == [ "${package}/bin/agent-artifacts serve --config /home/fixture/.config/agent-artifacts/config.json" ];
          assert generated == { schemaVersion = 1; port = 9876; bindAddress = "::1"; publicUrl = "https://example.test/artifacts"; serviceUrl = "http://127.0.0.1:9876/artifacts"; dataDir = "/tmp/data"; workDir = "/tmp/work"; limits = overriddenLimits; };
          assert !(generated ? tokenFile);
+         assert !(client.systemd.user.services ? agent-artifacts);
+         assert clientConfig.serviceUrl == "https://server.test" && clientConfig.publicUrl == "https://server.test";
+         assert client.home.file ? ".pi/agent/extensions/agent-artifacts";
+         assert client.home.sessionVariables ? AGENT_ARTIFACTS_CONFIG;
+         assert !(builtins.tryEval clientMissingUrl.activationPackage.drvPath).success;
+         assert noExtension.services.agent-artifacts.mode == "standalone";
          assert alternatePackage != package;
          assert enabled.services.agent-artifacts.package == alternatePackage;
          assert pkgs.lib.elem alternatePackage enabled.home.packages;
