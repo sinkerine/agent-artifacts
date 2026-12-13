@@ -6,20 +6,20 @@ import {
   type ExtensionContext,
   SessionManager,
 } from "@earendil-works/pi-coding-agent";
-import { afterEach, describe, expect, it } from "vitest";
-import artifacts from "../../extensions/artifacts";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import artifacts from "../../adapters/pi/artifacts";
 import { loadExtensionFromFactory } from "../../node_modules/@earendil-works/pi-coding-agent/dist/core/extensions/loader.js";
 import { configuration, root } from "../fixtures/helpers";
 
-const originalConfig = process.env.PI_ARTIFACTS_CONFIG;
+const originalConfig = process.env.AGENT_ARTIFACTS_CONFIG;
 afterEach(() => {
-  if (originalConfig === undefined) delete process.env.PI_ARTIFACTS_CONFIG;
-  else process.env.PI_ARTIFACTS_CONFIG = originalConfig;
+  if (originalConfig === undefined) delete process.env.AGENT_ARTIFACTS_CONFIG;
+  else process.env.AGENT_ARTIFACTS_CONFIG = originalConfig;
 });
 async function setup() {
   const dir = await root();
   const config = await configuration(dir);
-  process.env.PI_ARTIFACTS_CONFIG = config.path;
+  process.env.AGENT_ARTIFACTS_CONFIG = config.path;
   const session = SessionManager.create(dir, join(dir, "sessions"));
   session.appendMessage({ role: "user", content: "create an artifact", timestamp: Date.now() });
   return { dir, config, session };
@@ -39,7 +39,7 @@ async function loadGuidance(dir: string) {
   };
 }
 function persist(session: SessionManager, result: Guidance) {
-  expect(result.message).toMatchObject({ customType: "pi-artifacts.guidance", display: false });
+  expect(result.message).toMatchObject({ customType: "agent-artifacts.guidance", display: false });
   return session.appendCustomMessageEntry(
     result.message.customType,
     result.message.content,
@@ -135,15 +135,44 @@ describe("artifacts guidance in the active persisted context", () => {
     expect(changed.message.content).toContain(join(workDir, f.session.getSessionId()));
     persist(f.session, changed);
     expect(await guidance(f.session)).toBeUndefined();
-    delete process.env.PI_ARTIFACTS_CONFIG;
+    delete process.env.AGENT_ARTIFACTS_CONFIG;
     const defaults = (await guidance(f.session))!;
-    expect(defaults.message.content).toContain("pi-artifacts/work");
+    expect(defaults.message.content).toContain("agent-artifacts/work");
     persist(f.session, defaults);
     expect(await guidance(f.session)).toBeUndefined();
-    process.env.PI_ARTIFACTS_CONFIG = join(f.dir, "missing-config.json");
+    process.env.AGENT_ARTIFACTS_CONFIG = join(f.dir, "missing-config.json");
     await expect(guidance(f.session)).rejects.toThrow();
-    process.env.PI_ARTIFACTS_CONFIG = f.config.path;
+    process.env.AGENT_ARTIFACTS_CONFIG = f.config.path;
     await writeFile(f.config.path, "{");
     await expect(guidance(f.session)).rejects.toThrow("Configuration contains invalid JSON");
+  });
+
+  it("never spawns a daemon when the artifact service is unreachable", async () => {
+    const f = await setup();
+    const src = join(f.dir, "index.html");
+    await writeFile(src, "<h1>Hi</h1>");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("connect ECONNREFUSED"));
+    try {
+      const extension = await loadExtensionFromFactory(
+        artifacts,
+        f.dir,
+        createEventBus(),
+        createExtensionRuntime(),
+      );
+      const publishTool = extension.tools.get("artifact_publish")!;
+      const ctx = { cwd: f.dir, sessionManager: f.session } as unknown as ExtensionContext;
+      await expect(
+        publishTool.definition.execute(
+          "call",
+          { title: "Test", kind: "html", entrypoint: src, files: [src] },
+          undefined,
+          undefined,
+          ctx as any,
+        ),
+      ).rejects.toThrow("Artifact service unavailable");
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 });

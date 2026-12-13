@@ -1,11 +1,11 @@
 import type { SessionEntry } from "@earendil-works/pi-coding-agent";
 import { Value } from "typebox/value";
-import { type ArtifactRef, Ref } from "./contracts";
+import { type ArtifactRef, Ref } from "../../src/shared/contracts";
 export function branchReferences(entries: readonly SessionEntry[]): ArtifactRef[] {
   const refs = new Map<string, ArtifactRef>();
   for (const entry of entries) {
     let data: unknown;
-    if (entry.type === "custom" && entry.customType === "pi-artifacts.ref.v1") data = entry.data;
+    if (entry.type === "custom" && entry.customType === "agent-artifacts.ref.v1") data = entry.data;
     if (
       entry.type === "message" &&
       entry.message.role === "toolResult" &&

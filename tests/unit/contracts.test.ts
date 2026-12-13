@@ -3,12 +3,12 @@ import { mkdir, readFile, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Value } from "typebox/value";
 import { describe, expect, it } from "vitest";
+import { branchReferences } from "../../adapters/pi/refs";
 import { buildPreview, runtimeFeedback } from "../../src/build/preview";
 import { Store } from "../../src/service/store";
 import { configPath, parseConfig } from "../../src/shared/config";
 import { fileUrl, Get, isText, mediaType, Publish, sourcePath } from "../../src/shared/contracts";
 import { capture, restore } from "../../src/shared/files";
-import { branchReferences } from "../../src/shared/refs";
 import { reconcile, type ViewerState } from "../../src/viewer/state";
 import { configuration, publication, root } from "../fixtures/helpers";
 
@@ -33,7 +33,7 @@ describe("U2 snapshot builders", () => {
       "index.html",
       new Map([["index.html", Buffer.from("<head></head><h1>Hello</h1>")]]),
     );
-    expect(html.get("index.html")!.toString()).toContain("pi-artifacts-runtime-error");
+    expect(html.get("index.html")!.toString()).toContain("agent-artifacts-runtime-error");
     const md = await buildPreview(
       "markdown",
       "a.md",
@@ -57,7 +57,7 @@ describe("U2 snapshot builders", () => {
       ]),
     );
     expect([...output.keys()].some((k) => k.endsWith(".js"))).toBe(true);
-    expect(output.has(".pi-artifacts-tailwind.js")).toBe(true);
+    expect(output.has(".agent-artifacts-tailwind.js")).toBe(true);
   });
 });
 describe("U3 immutable metadata and text/binary semantics", () => {
@@ -139,13 +139,13 @@ describe("U6 serialization and idempotency", () => {
 describe("U7 active branch refs", () => {
   it("reduces primary entries and tool fallback without compaction loss", () => {
     const entries: any[] = [
-      { type: "custom", customType: "pi-artifacts.ref.v1", data: { id, revision: 1 } },
+      { type: "custom", customType: "agent-artifacts.ref.v1", data: { id, revision: 1 } },
       {
         type: "message",
         message: { role: "toolResult", toolName: "artifact_publish", details: { id, revision: 1 } },
       },
       { type: "compaction" },
-      { type: "custom", customType: "pi-artifacts.ref.v1", data: { id, revision: 3 } },
+      { type: "custom", customType: "agent-artifacts.ref.v1", data: { id, revision: 3 } },
       {
         type: "message",
         message: {
@@ -203,14 +203,16 @@ describe("U10 configuration", () => {
       serviceUrl: "http://127.0.0.1:9999/artifacts",
     });
     expect(c.bindAddress).toBe("127.0.0.1");
+    expect(c.limits.maxFileBytes).toBe(5242880);
     expect(c.publicUrl).toBe("https://example.test/artifacts/");
     expect(c.serviceUrl).toBe("http://127.0.0.1:9999/artifacts/");
-    expect(configPath("/explicit", { PI_ARTIFACTS_CONFIG: "/env" })).toBe("/explicit");
-    expect(configPath(undefined, { PI_ARTIFACTS_CONFIG: "/env" })).toBe("/env");
+    expect(configPath("/explicit", { AGENT_ARTIFACTS_CONFIG: "/env" })).toBe("/explicit");
+    expect(configPath(undefined, { AGENT_ARTIFACTS_CONFIG: "/env" })).toBe("/env");
   });
   it("rejects unknown, malformed and conflicting fields", () => {
     for (const c of [
       { wat: 1 },
+      { tokenFile: "/tmp/token" },
       { port: -1 },
       { publicUrl: "ftp://x" },
       { limits: { maxFiles: 0 } },

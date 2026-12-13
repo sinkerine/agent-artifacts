@@ -1,13 +1,13 @@
 # Render these placeholders with operator configuration; preserve the prefix.
 http:
   routers:
-    pi-artifacts:
+    agent-artifacts:
       rule: "Host(`${ARTIFACTS_HOST}`) && PathPrefix(`${ARTIFACTS_PREFIX}`)"
       entryPoints: [websecure]
       tls: {}
-      service: pi-artifacts
+      service: agent-artifacts
   services:
-    pi-artifacts:
+    agent-artifacts:
       loadBalancer:
         responseForwarding:
           flushInterval: "-1ms"

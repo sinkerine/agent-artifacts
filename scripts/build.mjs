@@ -10,17 +10,17 @@ await build({
   platform: "node",
   format: "esm",
   packages: "external",
-  define: { "process.env.PI_ARTIFACTS_MV": JSON.stringify(process.env.PI_ARTIFACTS_MV ?? "mv") },
+  define: { "process.env.AGENT_ARTIFACTS_MV": JSON.stringify(process.env.AGENT_ARTIFACTS_MV ?? "mv") },
   sourcemap: true,
 });
 await build({
-  entryPoints: ["extensions/artifacts.ts"],
+  entryPoints: ["adapters/pi/artifacts.ts"],
   outdir: "dist/extensions",
   bundle: true,
   platform: "node",
   format: "esm",
   packages: "external",
-  define: { "process.env.PI_ARTIFACTS_MV": JSON.stringify(process.env.PI_ARTIFACTS_MV ?? "mv") },
+  define: { "process.env.AGENT_ARTIFACTS_MV": JSON.stringify(process.env.AGENT_ARTIFACTS_MV ?? "mv") },
   sourcemap: true,
 });
 await build({

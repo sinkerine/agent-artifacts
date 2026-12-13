@@ -7,7 +7,7 @@ import { type ArtifactKind, fail } from "../shared/contracts";
 
 const require = createRequire(import.meta.url);
 export const allowedImports = ["react", "react-dom", "lucide-react", "recharts"];
-export const runtimeFeedback = `<script>(function(){function show(e){var box=document.getElementById('pi-artifacts-runtime-error');if(!box){box=document.createElement('aside');box.id='pi-artifacts-runtime-error';box.style.cssText='position:fixed;z-index:2147483647;inset:8px 8px auto;background:#fff1f2;color:#881337;padding:16px;font:14px system-ui;border:2px solid #be123c';document.documentElement.appendChild(box)}box.replaceChildren();var text=document.createElement('pre');text.textContent='Preview error: '+String(e&&e.message||e);box.appendChild(text);var button=document.createElement('button');button.textContent='Reload';button.onclick=function(){location.reload()};box.appendChild(button)}window.addEventListener('error',function(e){show(e.error||e.message)});window.addEventListener('unhandledrejection',function(e){show(e.reason)});window.__artifactError=show})();</script>`;
+export const runtimeFeedback = `<script>(function(){function show(e){var box=document.getElementById('agent-artifacts-runtime-error');if(!box){box=document.createElement('aside');box.id='agent-artifacts-runtime-error';box.style.cssText='position:fixed;z-index:2147483647;inset:8px 8px auto;background:#fff1f2;color:#881337;padding:16px;font:14px system-ui;border:2px solid #be123c';document.documentElement.appendChild(box)}box.replaceChildren();var text=document.createElement('pre');text.textContent='Preview error: '+String(e&&e.message||e);box.appendChild(text);var button=document.createElement('button');button.textContent='Reload';button.onclick=function(){location.reload()};box.appendChild(button)}window.addEventListener('error',function(e){show(e.error||e.message)});window.addEventListener('unhandledrejection',function(e){show(e.reason)});window.__artifactError=show})();</script>`;
 function html(body: string, head = "") {
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${runtimeFeedback}${head}</head><body>${body}</body></html>`;
 }
@@ -63,7 +63,7 @@ export async function buildPreview(
     );
     return result;
   }
-  const virtualEntry = ".pi-artifacts-entry.tsx";
+  const virtualEntry = ".agent-artifacts-entry.tsx";
   const virtual = new Map(files);
   virtual.set(
     virtualEntry,
@@ -77,8 +77,8 @@ export async function buildPreview(
       bundle: true,
       write: false,
       outdir: "out",
-      entryNames: ".pi-artifacts-app",
-      assetNames: ".pi-artifacts-asset-[hash]",
+      entryNames: ".agent-artifacts-app",
+      assetNames: ".agent-artifacts-asset-[hash]",
       platform: "browser",
       format: "iife",
       jsx: "automatic",
@@ -165,13 +165,13 @@ export async function buildPreview(
       if (name.endsWith(".css")) styles.push(`<link rel="stylesheet" href="./${name}">`);
     }
     const twPath = require.resolve("@tailwindcss/browser");
-    result.set(posix.join(posix.dirname(entrypoint), ".pi-artifacts-tailwind.js"), await readFile(twPath));
+    result.set(posix.join(posix.dirname(entrypoint), ".agent-artifacts-tailwind.js"), await readFile(twPath));
     result.set(
       entrypoint,
       Buffer.from(
         html(
           `<div id="root"></div>${scripts.join("")}`,
-          `${styles.join("")}<script src="./.pi-artifacts-tailwind.js"></script>`,
+          `${styles.join("")}<script src="./.agent-artifacts-tailwind.js"></script>`,
         ),
       ),
     );

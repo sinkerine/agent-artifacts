@@ -11,17 +11,17 @@ import {
 } from "@earendil-works/pi-coding-agent";
 import { Value } from "typebox/value";
 import { afterEach, describe, expect, it } from "vitest";
-import artifacts from "../../extensions/artifacts";
+import artifacts from "../../adapters/pi/artifacts";
+import { branchReferences } from "../../adapters/pi/refs";
 import { loadExtensionFromFactory } from "../../node_modules/@earendil-works/pi-coding-agent/dist/core/extensions/loader.js";
 import { startService } from "../../src/service/server";
 import type { ArtifactRevision } from "../../src/shared/contracts";
-import { branchReferences } from "../../src/shared/refs";
 import { configuration, root } from "../fixtures/helpers";
 
 const closes: (() => Promise<void>)[] = [];
 afterEach(async () => {
   for (const close of closes.splice(0).reverse()) await close();
-  delete process.env.PI_ARTIFACTS_CONFIG;
+  delete process.env.AGENT_ARTIFACTS_CONFIG;
 });
 async function setup() {
   const dir = await root(),
@@ -31,7 +31,7 @@ async function setup() {
   const config = JSON.parse(await readFile(path, "utf8"));
   config.serviceUrl = service.address;
   await writeFile(path, JSON.stringify(config));
-  process.env.PI_ARTIFACTS_CONFIG = path;
+  process.env.AGENT_ARTIFACTS_CONFIG = path;
   const runtime = createExtensionRuntime(),
     session = SessionManager.create(dir, join(dir, "sessions"));
   runtime.appendEntry = (type, data) => {
@@ -314,7 +314,7 @@ describe("I7 real branch/fork/clone/compaction and runtime replacement", () => {
     expect(resumed.writes).toEqual(resumedWrites);
     expect(f.session.getEntries()).toEqual(oldEntries);
     expect(resumedManager.getEntries()).toEqual(reloadEntries);
-    expect(reloaded.writes).toEqual([{ type: "pi-artifacts.ref.v1", data: { id: one.id, revision: 4 } }]);
+    expect(reloaded.writes).toEqual([{ type: "agent-artifacts.ref.v1", data: { id: one.id, revision: 4 } }]);
     expect((await unrelated.invoke("artifact_list", {})).details).toEqual({ artifacts: [] });
     const own = (
       await unrelated.invoke("artifact_publish", {

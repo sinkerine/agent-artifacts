@@ -207,14 +207,14 @@ async function refresh() {
       main.replaceChildren();
       if (!header.querySelector("h1")) header.append(el("h1", "Artifact gallery"));
       if (!artifacts.length)
-        main.append(el("p", "No artifacts yet. Publish an artifact from Pi to get started."));
+        main.append(el("p", "No artifacts yet. Publish an artifact from Pi or Hermes to get started."));
       const grid = el("div");
       grid.className = "gallery";
       for (const a of artifacts) {
         const card = el("article");
         card.className = "card";
         const link = el("a", a.title);
-        link.href = a.previewUrl;
+        link.href = `${base}a/${a.id}`;
         card.append(link, el("p", `${a.kind} · Latest revision ${a.revision}`));
         grid.append(card);
       }
@@ -223,7 +223,10 @@ async function refresh() {
       return;
     }
     const data = await json<{ revisions: ArtifactRevision[] }>(`api/artifacts/${id}`);
-    if (call !== generation) return;
+    if (call !== generation) {
+      app.dataset.staleDiscarded = String(call);
+      return;
+    }
     revisions = data.revisions;
     const selected = state.pinned ? revisions.find((r) => r.revision === state.revision) : revisions.at(-1);
     if (!selected) throw Error("Artifact revision not found.");

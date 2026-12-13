@@ -1,10 +1,10 @@
 {
-  "name": "pi-artifacts",
+  "name": "agent-artifacts",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "bin": {
-    "pi-artifacts": "dist/service/cli.js"
+    "agent-artifacts": "dist/service/cli.js"
   },
   "pi": {
     "extensions": [

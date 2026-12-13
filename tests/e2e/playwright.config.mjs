@@ -10,7 +10,7 @@ export default defineConfig({
   reporter: [["list"], ["json", { outputFile: `${process.env.ARTIFACTS_E2E_ROOT}/playwright.json` }]],
   use: {
     headless: true,
-    launchOptions: { executablePath: process.env.PI_ARTIFACTS_CHROMIUM },
+    launchOptions: { executablePath: process.env.AGENT_ARTIFACTS_CHROMIUM },
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
   },

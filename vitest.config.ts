@@ -7,7 +7,7 @@ export default defineConfig({
     fileParallelism: false,
     coverage: {
       provider: "v8",
-      include: ["src/**/*.ts", "extensions/**/*.ts"],
+      include: ["src/**/*.ts", "adapters/pi/**/*.ts"],
       reportsDirectory: "coverage",
       reporter: ["text", "json", "html"],
     },

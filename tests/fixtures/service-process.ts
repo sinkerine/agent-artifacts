@@ -1,6 +1,6 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { once } from "node:events";
-import { readFile, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { isolatedEnvironment } from "../../scripts/environment.mjs";
@@ -84,8 +84,6 @@ export async function serviceProcess(
     await stop("SIGKILL");
     throw error;
   }
-  const config = JSON.parse(await readFile(configPath, "utf8")) as { tokenFile: string };
-  const token = (await readFile(config.tokenFile, "utf8")).trim();
   return {
     proc: proc as ChildProcess,
     address,
@@ -98,7 +96,7 @@ export async function serviceProcess(
     publish(body: PublishRequest, signal?: AbortSignal) {
       return fetch(new URL("api/artifacts/publish", address), {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
         signal,
       });

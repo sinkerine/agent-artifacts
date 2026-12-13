@@ -1,0 +1,25 @@
+manifest_version: 2
+api_version: 1
+name: agent-artifacts
+version: "0.1.0"
+description: Publish, list, and restore immutable HTML, React/TSX, and Markdown artifacts via the shared agent-artifacts service.
+provides_toolset: agent-artifacts
+provides_tools:
+  - artifact_publish
+  - artifact_list
+  - artifact_get
+provides_hooks:
+  - pre_llm_call
+python_dependencies: []
+requires_env: []
+config_schema:
+  type: object
+  properties:
+    config_path:
+      type: string
+      description: Optional explicit path to agent-artifacts config.json
+  additionalProperties: false
+settings:
+  config_path:
+    type: string
+    description: Optional explicit path to agent-artifacts config.json

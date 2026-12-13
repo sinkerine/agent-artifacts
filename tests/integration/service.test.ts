@@ -22,7 +22,6 @@ async function fixture(extra: Record<string, unknown> = {}) {
     { path, data } = await configuration(dir, extra);
   let service = await startService({ configPath: path });
   cleanup.push(() => service.close());
-  const token = (await readFile(data.tokenFile, "utf8")).trim();
   return {
     dir,
     data,
@@ -37,11 +36,10 @@ async function fixture(extra: Record<string, unknown> = {}) {
     async publish(body: PublishRequest) {
       return fetch(new URL("api/artifacts/publish", service.address), {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
     },
-    token,
   };
 }
 async function treeDigest(path: string): Promise<Record<string, string>> {
@@ -282,8 +280,8 @@ describe("I6 concurrent commits/ownership/staging", () => {
       expect((await treeDigest(join(data.dataDir, "artifacts")))[file]).toBe(hash);
   });
 });
-describe("I9 prefixed public authority and authentication", () => {
-  it("serves every read route and SSE via proxy, keeps token out of reads and rejects unauthorized writes", async () => {
+describe("I9 prefixed public authority and unauthenticated publish", () => {
+  it("serves every read route and SSE via proxy, allows unauthenticated publish and generates no publish-token", async () => {
     const f = await fixture({
       publicUrl: "http://public.example/artifacts",
       serviceUrl: "http://127.0.0.1:0/artifacts",
@@ -331,13 +329,14 @@ describe("I9 prefixed public authority and authentication", () => {
     ]) {
       const r = await fetch(origin + path);
       expect(r.status, path).toBe(200);
-      expect(await r.text()).not.toContain(f.token);
     }
-    const denied = await fetch(`${f.service.address}api/artifacts/publish`, {
+    expect(await readdir(f.data.dataDir)).not.toContain("publish-token");
+    const unauth = await fetch(`${f.service.address}api/artifacts/publish`, {
       method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(publication()),
     });
-    expect(denied.status).toBe(401);
+    expect(unauth.status).toBe(200);
   });
   it("rejects malformed config and occupied ports without retaining ownership", async () => {
     const f = await fixture();
@@ -350,7 +349,7 @@ describe("I9 prefixed public authority and authentication", () => {
   });
 });
 
-describe("I5 deadlines, malformed paths and token diagnostics", () => {
+describe("I5 deadlines and malformed paths", () => {
   it("enforces build deadlines without publishing a partial revision", async () => {
     const f = await fixture({ limits: { buildTimeoutMs: 1 } });
     const response = await f.publish(
@@ -362,10 +361,20 @@ describe("I5 deadlines, malformed paths and token diagnostics", () => {
     expect(response.status).toBe(503);
     expect((await (await fetch(`${f.service.address}api/artifacts`)).json()).artifacts).toEqual([]);
   });
-  it("refuses unavailable operator token files and unsafe HTTP paths", async () => {
+  it("rejects tokenFile in config and unsafe HTTP paths", async () => {
     const dir = await root(),
-      { path } = await configuration(dir, { tokenFile: join(dir, "missing-token") });
-    await expect(startService({ configPath: path })).rejects.toThrow(/token unavailable/);
+      path = join(dir, "bad-config.json");
+    await writeFile(
+      path,
+      JSON.stringify({
+        dataDir: join(dir, "data"),
+        workDir: join(dir, "work"),
+        tokenFile: join(dir, "token"),
+      }),
+    );
+    await expect(startService({ configPath: path })).rejects.toThrow(
+      /Unknown configuration field: tokenFile/,
+    );
     const f = await fixture();
     for (const route of [
       "api/artifacts/not-a-uuid",

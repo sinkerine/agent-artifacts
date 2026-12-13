@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { join, resolve } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
-import { type Config, loadConfig } from "../src/shared/config";
+import { type Config, loadConfig } from "../../src/shared/config";
 import {
   type ArtifactRevision,
   Get,
@@ -12,15 +12,14 @@ import {
   ListResult,
   Publish,
   Revision,
-} from "../src/shared/contracts";
-import { capture, readToken, restore } from "../src/shared/files";
-import { branchReferences } from "../src/shared/refs";
+} from "../../src/shared/contracts";
+import { capture, restore } from "../../src/shared/files";
+import { branchReferences } from "./refs";
 
 async function request(config: Config, path: string, signal?: AbortSignal, body?: unknown) {
   const url = new URL(path, config.serviceUrl);
   const headers: Record<string, string> = {};
   if (body) {
-    headers.Authorization = `Bearer ${await readToken(config.tokenFile)}`;
     headers["Content-Type"] = "application/json";
   }
   const options = {
@@ -95,11 +94,11 @@ export default function artifacts(pi: ExtensionAPI) {
       .messages.some(
         (message) =>
           message.role === "custom" &&
-          message.customType === "pi-artifacts.guidance" &&
+          message.customType === "agent-artifacts.guidance" &&
           message.content === content,
       );
     if (present) return;
-    return { message: { customType: "pi-artifacts.guidance", content, display: false } };
+    return { message: { customType: "agent-artifacts.guidance", content, display: false } };
   });
   pi.registerTool({
     name: "artifact_publish",
@@ -117,7 +116,7 @@ export default function artifacts(pi: ExtensionAPI) {
       const artifact = (await (
         await request(config, "api/artifacts/publish", signal, body)
       ).json()) as ArtifactRevision;
-      pi.appendEntry("pi-artifacts.ref.v1", { id: artifact.id, revision: artifact.revision });
+      pi.appendEntry("agent-artifacts.ref.v1", { id: artifact.id, revision: artifact.revision });
       return result(artifact);
     },
   });
@@ -183,7 +182,7 @@ export default function artifacts(pi: ExtensionAPI) {
         link = (await metadata(config, ref.id, ref.revision)).revisionUrl;
       }
       pi.sendMessage(
-        { customType: "pi-artifacts.link", content: link, display: true },
+        { customType: "agent-artifacts.link", content: link, display: true },
         { triggerTurn: false },
       );
     },

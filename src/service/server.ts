@@ -1,4 +1,3 @@
-import { timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createServer, type ServerResponse } from "node:http";
 import { join } from "node:path";
@@ -6,20 +5,12 @@ import { fileURLToPath } from "node:url";
 import { Value } from "typebox/value";
 import { loadConfig } from "../shared/config";
 import { ArtifactError, fail, Id, mediaType, RevisionNumber } from "../shared/contracts";
-import { readToken } from "../shared/files";
 import { Store } from "./store";
 export type ServiceOptions = { configPath?: string };
 export async function startService(options: ServiceOptions = {}) {
   const config = await loadConfig(options.configPath),
     store = new Store(config);
   await store.start();
-  let token: string;
-  try {
-    token = await readToken(config.tokenFile);
-  } catch (e) {
-    await store.close();
-    throw e;
-  }
   const prefix = new URL(config.publicUrl).pathname.replace(/\/$/, "");
   const events = new Set<ServerResponse>();
   const json = (res: ServerResponse, status: number, data: unknown) => {
@@ -50,13 +41,6 @@ export async function startService(options: ServiceOptions = {}) {
       if (req.method === "GET" && path === "/health")
         return json(res, 200, { status: "ok", schemaVersion: 1 });
       if (req.method === "POST" && path === "/api/artifacts/publish") {
-        const supplied = req.headers.authorization ?? "",
-          expected = `Bearer ${token}`;
-        if (
-          Buffer.byteLength(supplied) !== Buffer.byteLength(expected) ||
-          !timingSafeEqual(Buffer.from(supplied), Buffer.from(expected))
-        )
-          fail(401, "UNAUTHORIZED", "A valid publish token is required.");
         const abort = new AbortController();
         req.on("aborted", () => abort.abort());
         res.on("close", () => {

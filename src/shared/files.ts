@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { constants } from "node:fs";
-import { lstat, mkdir, open, readFile, rm } from "node:fs/promises";
+import { lstat, mkdir, open, rm } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import type { Limits } from "./config";
@@ -77,7 +77,7 @@ export async function restore(destination: string, files: { path: string; data: 
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
   }
-  const temp = join(dirname(dest), `.pi-artifacts-restore-${randomUUID()}`);
+  const temp = join(dirname(dest), `.agent-artifacts-restore-${randomUUID()}`);
   try {
     await mkdir(temp);
     for (const file of files) {
@@ -91,7 +91,7 @@ export async function restore(destination: string, files: { path: string; data: 
         await h.close();
       }
     }
-    await promisify(execFile)(process.env.PI_ARTIFACTS_MV ?? "mv", [
+    await promisify(execFile)(process.env.AGENT_ARTIFACTS_MV ?? "mv", [
       "--no-clobber",
       "--no-target-directory",
       temp,
@@ -107,13 +107,4 @@ export async function restore(destination: string, files: { path: string; data: 
     await rm(temp, { recursive: true, force: true });
   }
   return dest;
-}
-export async function readToken(path: string) {
-  try {
-    const token = (await readFile(path, "utf8")).trim();
-    if (!token) throw Error();
-    return token;
-  } catch {
-    return fail(503, "TOKEN", "Publish token unavailable; start the service or check tokenFile permissions.");
-  }
 }

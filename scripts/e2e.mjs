@@ -25,9 +25,17 @@ async function sourceDigest() {
     .sort();
   const hash = createHash("sha256");
   for (const path of paths) {
-    const bytes = await readFile(path);
-    hash.update(`${Buffer.byteLength(path)}:${path}:${bytes.length}:`);
-    hash.update(bytes);
+    try {
+      const bytes = await readFile(path);
+      hash.update(`${Buffer.byteLength(path)}:${path}:${bytes.length}:`);
+      hash.update(bytes);
+    } catch (e) {
+      if (e && typeof e === "object" && "code" in e && e.code === "ENOENT") {
+        hash.update(`${Buffer.byteLength(path)}:${path}:DELETED:`);
+        continue;
+      }
+      throw e;
+    }
   }
   return hash.digest("hex");
 }
@@ -42,7 +50,7 @@ const identity = async () => ({
     .update(await readFile("flake.lock"))
     .digest("hex"),
   executable: createHash("sha256")
-    .update(await readFile(join(packagePath, "bin/pi-artifacts")))
+    .update(await readFile(join(packagePath, "bin/agent-artifacts")))
     .digest("hex"),
 });
 const before = await identity();

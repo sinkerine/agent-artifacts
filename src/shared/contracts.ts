@@ -90,7 +90,7 @@ export function sourcePath(path: string, allowReserved = false): string {
     path.split("/").some((p) => !p || p === "." || p === "..")
   )
     fail(400, "INVALID_PATH", "Use ordinary relative source paths without dot segments.");
-  if (!allowReserved && (path === "manifest.json" || path.startsWith(".pi-artifacts-")))
+  if (!allowReserved && (path === "manifest.json" || path.startsWith(".agent-artifacts-")))
     fail(400, "INVALID_PATH", "Reserved publication path.");
   return path;
 }

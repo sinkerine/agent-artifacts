@@ -13,18 +13,22 @@ const nixDriver = JSON.parse(
     () => '{"version":"unknown"}',
   ),
 );
-const executable = process.env.PI_ARTIFACTS_CHROMIUM;
+const executable = process.env.AGENT_ARTIFACTS_CHROMIUM;
 if (!executable) throw Error("Nix Chromium executable is required.");
 const chromium = execFileSync(executable, ["--version"], { encoding: "utf8" }).trim();
+const python = execFileSync("python3", ["-c", "import sys, yaml; print(sys.version.split()[0])"], {
+  encoding: "utf8",
+}).trim();
 console.log(
   JSON.stringify(
     {
       node: process.version,
+      python,
       modules,
       playwright,
       nixDriver: nixDriver.version,
       browsers: process.env.PLAYWRIGHT_BROWSERS_PATH,
-      chromiumExecutable: process.env.PI_ARTIFACTS_CHROMIUM,
+      chromiumExecutable: process.env.AGENT_ARTIFACTS_CHROMIUM,
       chromium,
     },
     null,

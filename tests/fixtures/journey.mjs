@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { createServer, request } from "node:http";
@@ -33,6 +33,20 @@ export async function journey() {
     projectB = join(root, "project-B");
   await mkdir(projectA);
   await mkdir(projectB);
+  for (const [label, dir] of [
+    ["A", projectA],
+    ["B", projectB],
+  ]) {
+    execFileSync("git", ["init", "-q"], { cwd: dir, env });
+    await writeFile(join(dir, "tracked.txt"), `tracked-${label}\n`);
+    execFileSync("git", ["add", "tracked.txt"], { cwd: dir, env });
+    execFileSync(
+      "git",
+      ["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-q", "-m", "init"],
+      { cwd: dir, env },
+    );
+    await writeFile(join(dir, "untracked.txt"), `untracked-${label}\n`);
+  }
   const config = {
     schemaVersion: 1,
     port: 0,
@@ -41,7 +55,7 @@ export async function journey() {
     dataDir: join(root, "store"),
     workDir: join(root, "work"),
   };
-  env.PI_ARTIFACTS_CONFIG = configPath;
+  env.AGENT_ARTIFACTS_CONFIG = configPath;
   /** @type {import("node:child_process").ChildProcessWithoutNullStreams | undefined} */
   let service;
   let internal = "",
@@ -81,7 +95,7 @@ export async function journey() {
   async function start() {
     await writeFile(configPath, JSON.stringify(config));
     const run = ++sequence;
-    const proc = await child(join(packagePath, "bin/pi-artifacts"), ["serve", "--config", configPath]);
+    const proc = await child(join(packagePath, "bin/agent-artifacts"), ["serve", "--config", configPath]);
     service = proc;
     let stderr = "";
     proc.stderr.on("data", (chunk) => {
@@ -234,7 +248,7 @@ export async function journey() {
       "--no-themes",
       "--no-mcp",
       "--extension",
-      join(packagePath, "lib/pi-artifacts/dist/extensions/artifacts.js"),
+      join(packagePath, "lib/agent-artifacts/dist/extensions/artifacts.js"),
       "--tools",
       "write,edit,artifact_publish,artifact_list,artifact_get",
       "--session-id",
@@ -311,6 +325,9 @@ export async function journey() {
   }
   return {
     root,
+    packagePath,
+    configPath,
+    env,
     config,
     get internal() {
       return internal;

@@ -4,23 +4,24 @@ import { expect } from "@playwright/test";
  * Hold a real metadata response between focus and keypress, so a toolbar rebuild
  * deterministically loses the action instead of depending on network timing.
  * @param {import("@playwright/test").Page} page
+ * @param {string} publicUrl
  * @param {import("../../src/shared/contracts.ts").ArtifactRevision} artifact
  * @param {Record<string, string>} original
  * @param {Record<string, string>} updated
  */
-export async function metadataFocus(page, artifact, original, updated) {
+export async function metadataFocus(page, publicUrl, artifact, original, updated) {
   const select = page.getByRole("combobox", { name: "Revision" });
   const source = page.getByRole("button", { name: "Source", exact: true });
   const preview = page.getByRole("button", { name: "Preview", exact: true });
   const reload = page.getByRole("button", { name: "Reload", exact: true });
   const open = page.getByRole("link", { name: "Open preview", exact: true });
   const frame = page.frameLocator("iframe");
-  const metadataUrl = new URL(`../api/artifacts/${artifact.id}`, artifact.previewUrl).href;
+  const metadataUrl = new URL(`api/artifacts/${artifact.id}`, publicUrl).href;
   /** @param {number} revision */
   const committed = async (revision) => {
     await expect(open).toHaveAttribute(
       "href",
-      new URL(`../preview/${artifact.id}/${revision}/index.html`, artifact.previewUrl).href,
+      new URL(`preview/${artifact.id}/${revision}/index.html`, publicUrl).href,
     );
     await expect(select).toHaveValue(String(revision));
   };
@@ -66,7 +67,7 @@ export async function metadataFocus(page, artifact, original, updated) {
     }
   }
 
-  await page.goto(artifact.previewUrl);
+  await page.goto(new URL(`a/${artifact.id}`, publicUrl).href);
   await expect(frame.getByRole("heading", { name: "Updated", exact: true })).toBeVisible();
   await releaseWhileFocused(1, source);
   await page.keyboard.press("Enter");

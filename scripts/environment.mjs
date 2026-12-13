@@ -13,7 +13,7 @@ export async function isolatedEnvironment(root) {
     "TMPDIR",
     "PLAYWRIGHT_BROWSERS_PATH",
     "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD",
-    "PI_ARTIFACTS_CHROMIUM",
+    "AGENT_ARTIFACTS_CHROMIUM",
     "NIX_SSL_CERT_FILE",
     "SSL_CERT_FILE",
   ])
@@ -26,6 +26,7 @@ export async function isolatedEnvironment(root) {
     XDG_CACHE_HOME: "cache",
     PI_CODING_AGENT_DIR: "pi",
     PI_CODING_AGENT_SESSION_DIR: "sessions",
+    HERMES_HOME: "hermes",
   })) {
     env[key] = join(root, relative);
     await mkdir(env[key], { recursive: true });

@@ -1,5 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdir, open, readdir, readFile, rename, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { Value } from "typebox/value";
@@ -16,7 +16,6 @@ import {
   Revision,
   sourcePath,
 } from "../shared/contracts";
-import { readToken } from "../shared/files";
 export const digest = (data: Buffer | string) => createHash("sha256").update(data).digest("hex");
 function canonicalJson(value: unknown): string {
   if (value === null || typeof value !== "object") return JSON.stringify(value);
@@ -77,20 +76,6 @@ export class Store {
       );
     });
     try {
-      if (this.config.tokenFile !== join(this.config.dataDir, "publish-token"))
-        await readToken(this.config.tokenFile);
-      else
-        try {
-          await write(this.config.tokenFile, `${randomBytes(32).toString("hex")}\n`);
-          const h = await open(this.config.tokenFile, "r+");
-          try {
-            await h.chmod(0o600);
-          } finally {
-            await h.close();
-          }
-        } catch (e) {
-          if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
-        }
       await mkdir(join(this.config.dataDir, "artifacts"), { recursive: true });
       await rm(join(this.config.dataDir, "staging"), { recursive: true, force: true });
       await mkdir(join(this.config.dataDir, "staging"));
